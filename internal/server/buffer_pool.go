@@ -48,7 +48,6 @@ func (bp *BufferPool) GetBuffer(size int) []byte {
 	}
 
 	bp.mu[idx].Lock()
-	defer bp.mu[idx].Unlock()
 
 	//TODO add functionality to check whether buffer can be allocated or not
 	//! ie deleting the buffer from memory
@@ -68,6 +67,8 @@ func (bp *BufferPool) GetBuffer(size int) []byte {
 	bp.Buffers[idx][lastIdx] = nil
 	bp.Buffers[idx] = bp.Buffers[idx][:lastIdx]
 
+	bp.mu[idx].Unlock()
+
 	return buffer[:size] // Return a slice of the requested size
 }
 
@@ -82,12 +83,12 @@ func (bp *BufferPool) allocateBuffer(size int) []byte {
 		return nil
 	}
 
-	fmt.Println("becfore bytes used in KB ", bp.currentBytesUsed/1024)
+	fmt.Println("becfore bytes used in KB ", bp.currentBytesUsed)
 	bp.currentBytesUsed += int64(size)
 
 	bp.bytesmu.Unlock()
 
-	fmt.Println("after bytes used : ", bp.currentBytesUsed/1024)
+	fmt.Println("after bytes used : ", bp.currentBytesUsed)
 	return make([]byte, size)
 }
 

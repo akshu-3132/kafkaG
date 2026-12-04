@@ -34,7 +34,7 @@ func New(addr string) *Server {
 		addr:           addr,
 		segmentManager: segmentManager,
 		config:         config,
-		BufferPool:     NewBufferPool(1024 * 1024 * 32), // 32 MB buffer pool
+		BufferPool:     NewBufferPool(&config.StorageConfig.BufferConfig), // 32 MB buffer pool
 	}
 }
 
