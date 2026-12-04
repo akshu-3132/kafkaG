@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"kafkaG/internal/config"
 	"math/bits"
 	"sync"
 )
@@ -11,17 +12,21 @@ import (
 
 // TODO add some baseline buffers to avoid warmups
 type BufferPool struct {
-	mu               [13]sync.Mutex
-	bytesmu          sync.Mutex
-	Buffers          [13][][]byte // 4KB = 0 , 8KB = 1.... upto 16MB
-	currentBytesUsed int64
-	maxBytesAllowed  int64
+	mu                   [20]sync.Mutex
+	bytesmu              sync.Mutex
+	Buffers              [20][][]byte
+	currentBytesUsed     int64
+	maxBytesAllowed      int64
+	minBufferSize        int64
+	powerOfMinBufferSize int64
 }
 
-func NewBufferPool(maxBytesAllowed int64) *BufferPool {
+func NewBufferPool(bufferConfig *config.BufferConfig) *BufferPool {
 	return &BufferPool{
-		currentBytesUsed: 0,
-		maxBytesAllowed:  maxBytesAllowed,
+		currentBytesUsed:     0,
+		maxBytesAllowed:      bufferConfig.MaxBytesAllowed,
+		minBufferSize:        bufferConfig.MinBufferSize,
+		powerOfMinBufferSize: int64(bits.TrailingZeros(uint(bufferConfig.MinBufferSize))),
 	}
 }
 
@@ -33,13 +38,13 @@ func (bp *BufferPool) GetBuffer(size int) []byte {
 
 	var nearestPowerOfTwo, idx int
 
-	if size <= 4*1024 {
-		nearestPowerOfTwo = 4 * 1024
+	if size <= int(bp.minBufferSize) {
+		nearestPowerOfTwo = int(bp.minBufferSize)
 		idx = 0
 	} else {
 		nearestPowerOfTwo = 1 << (bits.Len(uint(size - 1)))
 		idx = bits.TrailingZeros(uint(nearestPowerOfTwo))
-		idx = idx - 12 // 4KB = 0
+		idx = idx - int(bp.powerOfMinBufferSize)
 	}
 
 	bp.mu[idx].Lock()
@@ -48,6 +53,8 @@ func (bp *BufferPool) GetBuffer(size int) []byte {
 	//TODO add functionality to check whether buffer can be allocated or not
 	//! ie deleting the buffer from memory
 	if len(bp.Buffers[idx]) == 0 {
+		bp.mu[idx].Unlock()
+
 		buffer := bp.allocateBuffer(nearestPowerOfTwo)
 		if buffer == nil {
 			return nil
@@ -65,12 +72,11 @@ func (bp *BufferPool) GetBuffer(size int) []byte {
 }
 
 func (bp *BufferPool) allocateBuffer(size int) []byte {
-	if size < 4*1024 || size > 16*1024*1024 {
+	if size < int(bp.minBufferSize) || size > 16*1024*1024 {
 		return nil
 	}
 
 	bp.bytesmu.Lock()
-	defer bp.bytesmu.Unlock()
 
 	if bp.currentBytesUsed+int64(size) > bp.maxBytesAllowed {
 		return nil
@@ -78,6 +84,9 @@ func (bp *BufferPool) allocateBuffer(size int) []byte {
 
 	fmt.Println("becfore bytes used in KB ", bp.currentBytesUsed/1024)
 	bp.currentBytesUsed += int64(size)
+
+	bp.bytesmu.Unlock()
+
 	fmt.Println("after bytes used : ", bp.currentBytesUsed/1024)
 	return make([]byte, size)
 }
@@ -85,7 +94,7 @@ func (bp *BufferPool) allocateBuffer(size int) []byte {
 func (bp *BufferPool) ReturnBuffer(buffer []byte) {
 	bufferCap := cap(buffer)
 
-	if bufferCap < 4*1024 || bufferCap > 16*1024*1024 {
+	if bufferCap < int(bp.minBufferSize) || bufferCap > 16*1024*1024 {
 		return
 	}
 
@@ -94,7 +103,7 @@ func (bp *BufferPool) ReturnBuffer(buffer []byte) {
 	}
 
 	idx := bits.TrailingZeros(uint(bufferCap))
-	idx = idx - 12 // 4KB = 0
+	idx = idx - int(bp.powerOfMinBufferSize) // 4KB = 0
 
 	buffer = buffer[:bufferCap] // Reset the slice to its full capacity
 
