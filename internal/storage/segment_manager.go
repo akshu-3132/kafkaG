@@ -14,11 +14,11 @@ type SegmentManager struct {
 	mu            sync.Mutex
 	DirPath       string
 	Segments      []*Segment
-	StorageConfig *config.StorageConfig
+	StorageConfig *config.BrokerStorageConfig
 }
 
 // create a new segment manager
-func NewSegmentManager(dirPath string, storageConfig *config.StorageConfig) (*SegmentManager, error) {
+func NewSegmentManager(dirPath string, storageConfig *config.BrokerStorageConfig) (*SegmentManager, error) {
 	//create segment with offset 0 for the first ime
 	segment, err := NewSegment(storageConfig, 0)
 	if err != nil {

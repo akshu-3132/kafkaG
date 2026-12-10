@@ -26,10 +26,10 @@ type BrokerStorageConfig struct {
 	BufferConfig   BufferConfig `yaml:"buffer"`
 }
 type ProducerConfig struct {
-	ProducerStorageCOnfig ProducerStorageCOnfig `yaml:"storage"`
+	ProducerStorageCOnfig ProducerStorageConfig `yaml:"storage"`
 }
 
-type ProducerStorageCOnfig struct {
+type ProducerStorageConfig struct {
 	MaxBytesAllowed int64 `yaml:"max_bytes_allowed"`
 	BufferSize      int64 `yaml:"buffer_size"`
 }
@@ -47,7 +47,7 @@ func DefaultConfig() *Config {
 			},
 		},
 		ProducerConfig: ProducerConfig{
-			ProducerStorageCOnfig: ProducerStorageCOnfig{
+			ProducerStorageCOnfig: ProducerStorageConfig{
 				MaxBytesAllowed: 8 * 1024 * 1024, // 8MB
 				BufferSize:      4 * 1024 * 1024, // 4KB
 			},
