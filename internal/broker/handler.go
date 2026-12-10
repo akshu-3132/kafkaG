@@ -27,6 +27,7 @@ func (s *Server) handleRequest(conn net.Conn) error {
 			fmt.Println("Received produce request")
 		}
 
+		fmt.Println("temp message received")
 		//TODO sending temporary response to make it working
 		s.BufferPool.ReturnBuffer(buffer)
 
