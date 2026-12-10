@@ -13,7 +13,7 @@ type Segment struct {
 	NextOffset  int64
 }
 
-func NewSegment(storageConfig *config.StorageConfig, offset int64) (*Segment, error) {
+func NewSegment(storageConfig *config.BrokerStorageConfig, offset int64) (*Segment, error) {
 	segmentName := fmt.Sprintf("%020d", offset)
 	indexFilePath := filepath.Join(storageConfig.DirPath, segmentName+".index")
 	logFilePath := filepath.Join(storageConfig.DirPath, segmentName+".log")

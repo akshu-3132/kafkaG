@@ -3,3 +3,7 @@ storage:
   max_segment_size: 67108864 # 64MB
   index_interval:  4096      # 4KB
   max_message_size:  1000000
+
+  buffer:
+    max_bytes_allowed : 33554432 #32MB
+    min_buffer_size: 256 #In KB always
