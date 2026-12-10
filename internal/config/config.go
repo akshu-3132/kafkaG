@@ -9,7 +9,8 @@ import (
 
 // Config for the system
 type Config struct {
-	StorageConfig StorageConfig `yaml:"storage"`
+	StorageConfig  BrokerStorageConfig `yaml:"storage"`
+	ProducerConfig ProducerConfig      `yaml:"proudcer"`
 }
 
 type BufferConfig struct {
@@ -17,17 +18,25 @@ type BufferConfig struct {
 	MinBufferSize   int64 `yaml:"min_buffer_size"`
 }
 
-type StorageConfig struct {
+type BrokerStorageConfig struct {
 	DirPath        string       `yaml:"dir_path"`
 	IndexInterval  int64        `yaml:"index_interval"`
 	MaxSegmentSize int64        `yaml:"max_segment_size"`
 	MaxMessageSize int64        `yaml:"max_message_size"`
 	BufferConfig   BufferConfig `yaml:"buffer"`
 }
+type ProducerConfig struct {
+	ProducerStorageCOnfig ProducerStorageCOnfig `yaml:"storage"`
+}
+
+type ProducerStorageCOnfig struct {
+	MaxBytesAllowed int64 `yaml:"max_bytes_allowed"`
+	BufferSize      int64 `yaml:"buffer_size"`
+}
 
 func DefaultConfig() *Config {
 	return &Config{
-		StorageConfig: StorageConfig{
+		StorageConfig: BrokerStorageConfig{
 			DirPath:        "./data",
 			IndexInterval:  1000,    // in bytes
 			MaxSegmentSize: 100,     // in bytes
@@ -35,6 +44,12 @@ func DefaultConfig() *Config {
 			BufferConfig: BufferConfig{
 				MaxBytesAllowed: 32 * 1024 * 1024, //32 MB
 				MinBufferSize:   1024,             //1KB
+			},
+		},
+		ProducerConfig: ProducerConfig{
+			ProducerStorageCOnfig: ProducerStorageCOnfig{
+				MaxBytesAllowed: 8 * 1024 * 1024, // 8MB
+				BufferSize:      4 * 1024 * 1024, // 4KB
 			},
 		},
 	}
