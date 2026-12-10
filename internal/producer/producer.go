@@ -3,20 +3,17 @@ package producer
 import (
 	"fmt"
 	"kafkaG/internal/config"
-	"kafkaG/internal/protocol"
 	"net"
 )
 
 type Producer struct {
-	BufferPool    *BufferPool
-	CorrelationID int64
+	BufferManager *BufferManager
 	conn          net.Conn
 }
 
 func NewProducer(cfg config.ProducerConfig) *Producer {
 	return &Producer{
-		BufferPool:    NewBufferPool(&cfg.ProducerStorageCOnfig),
-		CorrelationID: 0,
+		BufferManager: NewBufferManager(&cfg.ProducerStorageCOnfig),
 	}
 }
 
@@ -39,9 +36,5 @@ func (p *Producer) closeConn(conn net.Conn) error {
 }
 
 func (p *Producer) Send(buffer []byte) error {
-	err := protocol.Write(p.conn, buffer)
-	if err != nil {
-		return err
-	}
-	return err
+	return nil
 }
