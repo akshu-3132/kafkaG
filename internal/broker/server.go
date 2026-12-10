@@ -1,9 +1,9 @@
-package server
+package broker
 
 import (
 	"fmt"
+	"kafkaG/internal/broker/storage"
 	"kafkaG/internal/config"
-	"kafkaG/internal/storage"
 	"net"
 )
 

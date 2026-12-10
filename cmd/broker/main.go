@@ -1,12 +1,12 @@
 package main
 
 import (
-	"kafkaG/internal/server"
+	"kafkaG/internal/broker"
 )
 
 func main() {
-	broker := server.New(":9092")
-	if err := broker.Start(); err != nil {
+	srv := broker.New(":9092")
+	if err := srv.Start(); err != nil {
 		panic(err)
 	}
 }
