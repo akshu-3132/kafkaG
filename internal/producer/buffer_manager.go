@@ -129,12 +129,34 @@ func (bm *BufferManager) buildBuffer() error {
 	return nil
 }
 
+func (bm *BufferManager) processBuffer() error {
+	//records count
+	binary.BigEndian.PutUint32(bm.activeBuffer[bm.writePos.recordCountPos:bm.writePos.recordCountPos+4], uint32(bm.currentDeltaOffset))
+
+	//lastoffset delta
+	binary.BigEndian.PutUint32(bm.activeBuffer[bm.writePos.lastOffsetDeltaPos:bm.writePos.lastOffsetDeltaPos+4], uint32(bm.currentDeltaOffset-1))
+
+	//batch length
+	binary.BigEndian.PutUint32(bm.activeBuffer[bm.writePos.batchLengthPos:bm.writePos.batchLengthPos+4], uint32(len(bm.activeBuffer[bm.writePos.batchLengthPos+4:])))
+
+	//TODO calculate CRC and put it
+
+	//batch size
+	binary.BigEndian.PutUint32(bm.activeBuffer[bm.writePos.batchSizePos:bm.writePos.batchSizePos+4], uint32(len(bm.activeBuffer[bm.writePos.batchSizePos+4:])))
+
+	//message size
+	binary.BigEndian.PutUint32(bm.activeBuffer[0:4], uint32(len(bm.activeBuffer[4:])))
+	return nil
+}
+
 func (bm *BufferManager) getNewBuffer() error {
 	if len(bm.activeBuffer) > 0 {
+		bm.processBuffer()
 		bm.readyQueue <- bm.activeBuffer
 	}
 	bm.currentDeltaOffset = 0
 	bm.activeBuffer = bm.bufferPool.GetBuffer(4 * 1024)
+	bm.buildBuffer()
 	return nil
 }
 
@@ -147,7 +169,9 @@ func (bm *BufferManager) Flush() error {
 		return nil
 	}
 
+	bm.processBuffer()
 	bm.readyQueue <- bm.activeBuffer
 	bm.activeBuffer = nil
+	bm.currentDeltaOffset = 0
 	return nil
 }
