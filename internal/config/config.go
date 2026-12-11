@@ -10,7 +10,7 @@ import (
 // Config for the system
 type Config struct {
 	StorageConfig  BrokerStorageConfig `yaml:"storage"`
-	ProducerConfig ProducerConfig      `yaml:"proudcer"`
+	ProducerConfig ProducerConfig      `yaml:"producer"`
 }
 
 type BufferConfig struct {
@@ -49,7 +49,7 @@ func DefaultConfig() *Config {
 		ProducerConfig: ProducerConfig{
 			ProducerStorageCOnfig: ProducerStorageConfig{
 				MaxBytesAllowed: 8 * 1024 * 1024, // 8MB
-				BufferSize:      4 * 1024 * 1024, // 4KB
+				BufferSize:      4 * 1024,        // 4KB
 			},
 		},
 	}

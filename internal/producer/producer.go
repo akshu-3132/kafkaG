@@ -5,20 +5,21 @@ import (
 )
 
 type Producer struct {
-	BufferManager *BufferManager
-	Sender        *Sender
+	bm     *BufferManager
+	Sender *Sender
 }
 
 func NewProducer(cfg config.ProducerConfig) *Producer {
-	bm := NewBufferManager(&cfg.ProducerStorageCOnfig)
-	sender := NewSender(bm, "localhost:9092")
+	bmr := NewBufferManager(&cfg.ProducerStorageCOnfig)
+	sender := NewSender(bmr, "localhost:9092")
 
+	go sender.Run()
 	return &Producer{
-		BufferManager: bm,
-		Sender:        sender,
+		bm:     bmr,
+		Sender: sender,
 	}
 }
 
-func (p *Producer) Send(buffer []byte) error {
-	return nil
+func (p *Producer) Produce(key string, message string) error {
+	return p.bm.Append(key, message)
 }

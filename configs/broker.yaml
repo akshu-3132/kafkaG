@@ -7,3 +7,8 @@ storage:
   buffer:
     max_bytes_allowed : 33554432 #32MB
     min_buffer_size: 256 #In KB always
+
+producer: 
+  storage:
+    max_bytes_allowed: 10485760
+    buffer_size : 4096

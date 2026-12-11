@@ -57,7 +57,7 @@ func (bp *BufferPool) allocateBuffer(size int) []byte {
 	bp.currentBytesUsed += int64(size)
 	bp.mu.Unlock()
 
-	return make([]byte, bp.bufferSize)
+	return make([]byte, 0, bp.bufferSize)
 }
 
 func (bp *BufferPool) ReturnBuffer(buffer []byte) error {
@@ -67,7 +67,7 @@ func (bp *BufferPool) ReturnBuffer(buffer []byte) error {
 		return fmt.Errorf("size not matched")
 	}
 
-	buffer = buffer[:bufferCap]
+	buffer = buffer[:0]
 
 	bp.mu.Lock()
 	bp.buffer = append(bp.buffer, buffer)

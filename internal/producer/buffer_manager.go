@@ -170,8 +170,13 @@ func (bm *BufferManager) Flush() error {
 	}
 
 	bm.processBuffer()
-	bm.readyQueue <- bm.activeBuffer
-	bm.activeBuffer = nil
-	bm.currentDeltaOffset = 0
+
+	select {
+	case bm.readyQueue <- bm.activeBuffer:
+		bm.activeBuffer = nil
+		bm.currentDeltaOffset = 0
+	default:
+
+	}
 	return nil
 }

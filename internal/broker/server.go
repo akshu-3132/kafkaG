@@ -15,6 +15,7 @@ type Server struct {
 }
 
 func New(addr string) *Server {
+	//TODO config path is hardcoded
 	config, err := config.LoadConfig("/home/akshu/projects/kafkaG/configs/broker.yaml")
 	if err != nil {
 		fmt.Println("Error loading config:", err)
