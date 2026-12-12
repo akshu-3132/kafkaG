@@ -16,15 +16,11 @@ type FileLog struct {
 
 // appends a record to the end fo the log file
 
-func (fl *FileLog) Append(record *Record) error {
+func (fl *FileLog) Append(buffer []byte) error {
 	// TODO update this method to handle the partial failure write, needs to rollback i guess
-	bbuffer, err := record.Encode()
-	if err != nil {
-		return fmt.Errorf("failed to encode record: %w", err)
-	}
-	bytesToBeWritten := len(bbuffer)
+	bytesToBeWritten := len(buffer)
 	for bytesToBeWritten > 0 {
-		bytesWritten, err := fl.File.Write(bbuffer[len(bbuffer)-bytesToBeWritten:])
+		bytesWritten, err := fl.File.Write(buffer[len(buffer)-bytesToBeWritten:])
 		if err != nil {
 			return fmt.Errorf("failed to write record to log file: %w", err)
 		}
@@ -33,7 +29,7 @@ func (fl *FileLog) Append(record *Record) error {
 		}
 		bytesToBeWritten -= bytesWritten
 	}
-	fl.ByteOffset += int64(len(bbuffer))
+	fl.ByteOffset += int64(len(buffer))
 	return nil
 }
 
