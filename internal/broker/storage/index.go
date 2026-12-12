@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"encoding/binary"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -39,14 +40,16 @@ func (idx *Index) ShouldIndexEntry(currentByteOffset int64) bool {
 	return false
 }
 
-func (idx *Index) AddEntry(Bytes []byte) error {
+func (idx *Index) AddEntry(byteOffset int64) error {
+
+	var buff [16]byte
+	binary.BigEndian.PutUint64(buff[:9], uint64(byteOffset))
+	binary.BigEndian.PutUint64(buff[9:16], uint64(idx.LastIndexedByteOffset))
+
 	// TODO handle partial failure write here also, rollback ;)
 	bytesToBeWritten := 16
-	if len(Bytes) != bytesToBeWritten {
-		return fmt.Errorf("Invalid index entry size")
-	}
 	for bytesToBeWritten > 0 {
-		bytesWritten, err := idx.File.Write(Bytes[len(Bytes)-bytesToBeWritten:])
+		bytesWritten, err := idx.File.Write(buff[len(buff)-bytesToBeWritten:])
 		if err != nil {
 			return fmt.Errorf("Error writing index entry to file: %v\n", err)
 		}
@@ -56,6 +59,7 @@ func (idx *Index) AddEntry(Bytes []byte) error {
 		bytesToBeWritten -= bytesWritten
 	}
 	idx.EntryCount++
+	idx.LastIndexedByteOffset = byteOffset
 	return nil
 }
 
