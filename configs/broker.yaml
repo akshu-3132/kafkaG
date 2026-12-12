@@ -1,7 +1,7 @@
 storage:
   dir_path: "./data"
   max_segment_size: 67108864 # 64MB
-  index_interval:  4096      # 4KB
+  index_interval:  50     # 4KB
   max_message_size:  1000000
 
   buffer:

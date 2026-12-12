@@ -40,29 +40,6 @@ func NewSegment(storageConfig *config.BrokerStorageConfig, offset int64) (*Segme
 	}, nil
 }
 
-func (s *Segment) writeRecord(record *Record) (int64, error) {
-	byteOffset := s.Log.ByteOffset
-	err := s.Log.Append(record)
-	if err != nil {
-		return -1, fmt.Errorf("failed to write record: %w", err)
-	}
-	if s.Index.ShouldIndexEntry(s.Log.ByteOffset) {
-		indexEntry := &IndexEntry{
-			Offset:     s.NextOffset,
-			ByteOffset: byteOffset,
-		}
-		if err := s.Index.AddEntry(indexEntry.encode()); err != nil {
-			return -1, fmt.Errorf("failed to add index entry: %w", err)
-		}
-
-		s.Index.LastIndexedByteOffset = s.Log.ByteOffset
-		s.Index.EntryCount++
-	}
-	currentOffset := s.NextOffset
-	s.NextOffset++
-	return currentOffset, nil
-}
-
 // readrecord from the .log file
 // uses .index file to get the exact or closest offset
 func (s *Segment) readRecord(offset int64) (*Record, error) {

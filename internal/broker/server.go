@@ -26,11 +26,11 @@ func New(addr string) *Server {
 		fmt.Println("Error creating segment manager:", err)
 		return nil
 	}
-	err = segmentManager.RecoverSegments() // Recover segments from disk
-	if err != nil {
-		fmt.Println("Error recovering segments:", err)
-		return nil
-	}
+	// err = segmentManager.RecoverSegments() // Recover segments from disk
+	// if err != nil {
+	// 	fmt.Println("Error recovering segments:", err)
+	// 	return nil
+	// }
 	return &Server{
 		addr:           addr,
 		segmentManager: segmentManager,

@@ -40,11 +40,11 @@ func (idx *Index) ShouldIndexEntry(currentByteOffset int64) bool {
 	return false
 }
 
-func (idx *Index) AddEntry(byteOffset int64) error {
+func (idx *Index) AddEntry(offset int64, byteOffset int64) error {
 
 	var buff [16]byte
-	binary.BigEndian.PutUint64(buff[:9], uint64(byteOffset))
-	binary.BigEndian.PutUint64(buff[9:16], uint64(idx.LastIndexedByteOffset))
+	binary.BigEndian.PutUint64(buff[:8], uint64(offset))
+	binary.BigEndian.PutUint64(buff[8:16], uint64(byteOffset))
 
 	// TODO handle partial failure write here also, rollback ;)
 	bytesToBeWritten := 16
