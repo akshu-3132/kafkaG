@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"encoding/binary"
 	"fmt"
 	"kafkaG/internal/config"
 	"os"
@@ -40,33 +41,57 @@ func (sm *SegmentManager) createSegment(offset int64) (*Segment, error) {
 	if err != nil {
 		return nil, err
 	}
+	// append to the correct list
 	sm.Segments = append(sm.Segments, segment)
 	return segment, nil
 }
 
 // writeRecord
-func (sm *SegmentManager) WriteRecord(record *Record) (int64, error) {
+func (sm *SegmentManager) WriteRecord(buffer []byte) (int64, error) {
+
+	topicLength := binary.BigEndian.Uint16(buffer[8:10])
+	topic := string(buffer[10 : 10+int(topicLength)])
+
+	pos := 10 + int(topicLength)
+	partition := binary.BigEndian.Uint32(buffer[pos : pos+4])
+	batchSize := binary.BigEndian.Uint32(buffer[pos+4 : pos+8])
+	pos = pos + 8
+	routingEndPos := pos
+
+	recordsCount := binary.BigEndian.Uint32(buffer[pos+34 : pos+38])
+
+	fmt.Println(topic, partition, batchSize)
+
 	// lock the write to ensure thread safety
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 
-	// get the last segment
+	//TODO get the segment based on topic and parition
 	lastSegment := sm.Segments[len(sm.Segments)-1]
-
-	if lastSegment.Log.ByteOffset+recordHeaderSize+int64(len(record.Message)) >= sm.StorageConfig.MaxSegmentSize {
+	if lastSegment.Log.ByteOffset+int64(batchSize) > sm.StorageConfig.MaxSegmentSize {
 		newSegment, err := sm.createSegment(lastSegment.NextOffset)
+
 		if err != nil {
 			return -1, err
 		}
 		lastSegment = newSegment
 	}
 
-	offset, err := lastSegment.writeRecord(record)
-	if err != nil {
-		return -1, err
+	//put baseoffset in the buffer
+	binary.BigEndian.PutUint64(buffer[pos:pos+8], uint64(lastSegment.NextOffset))
+
+	//TODO verify crc
+
+	if lastSegment.Index.ShouldIndexEntry(lastSegment.Log.ByteOffset) {
+		lastSegment.Index.AddEntry(lastSegment.NextOffset, lastSegment.Log.ByteOffset)
 	}
 
-	return offset, nil
+	lastSegment.Log.Append(buffer[routingEndPos : routingEndPos+int(batchSize)])
+	returnOffset := lastSegment.NextOffset
+
+	fmt.Println("REQUEST RECEIVED WITH RECORDS COUNT : ", recordsCount)
+	lastSegment.NextOffset += int64(recordsCount)
+	return returnOffset, nil
 }
 
 // readRecords for the given offset
